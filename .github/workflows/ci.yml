@@ -1,7 +1,6 @@
 name: CDN CI
 
 on:
-  push:
   pull_request:
     branches:
       - main
@@ -10,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+    build:
     runs-on: ubuntu-latest
     defaults:
       run:
