@@ -59,10 +59,14 @@ class Node(Stack):
             sec_group = self._new_security_group(construct_id, vpc)
 
         # Availability Zone
-        if zone is None:
-            self.zone_is_specified = False
-        else:
-            self.zone_is_specified = True
+        availability_zone: str = ""
+        if zone:
+            try:
+                availability_zone: str = self.availability_zones[zone]
+            except IndexError:  # In case invalid zone index is given
+                raise IndexError(
+                    f"Invalid availability zone {zone} for region with zones {self.availability_zones}"
+                )
 
         role = iam.Role(
             self,
@@ -79,16 +83,22 @@ class Node(Stack):
         subnets = vpc.public_subnets
 
         for i in range(total_nodes):
-            # Randomly assign AZ if not specified
-            if not self.zone_is_specified or zone is None:
-                zone = i % len(subnets)
+            if availability_zone:  # specific AZ
+                subnet = ec2.SubnetSelection(
+                    subnets=[subnets[i % len(subnets)]],
+                    availability_zones=[availability_zone],
+                )
+            else:  # Default AZ
+                subnet = ec2.SubnetSelection(
+                    subnets=[subnets[i % len(subnets)]],
+                )
 
             # EC2 Instance
             instance = ec2.Instance(
                 self,
                 f"{construct_id}_EC2_{i}",
                 vpc=vpc,
-                vpc_subnets=ec2.SubnetSelection(subnets=[subnets[zone]]),
+                vpc_subnets=subnet,
                 security_group=sec_group,
                 instance_type=ec2.InstanceType.of(
                     ec2.InstanceClass.T3, ec2.InstanceSize.MICRO
