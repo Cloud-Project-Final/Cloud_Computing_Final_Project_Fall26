@@ -37,6 +37,7 @@ class Node(Stack):
         construct_id: str,
         type: NodeType,
         total_nodes: int = 1,
+        zone: int | None = None,
         *,
         vpc: ec2.Vpc | None = None,
         sec_group: ec2.SecurityGroup | None = None,
@@ -57,6 +58,12 @@ class Node(Stack):
         if sec_group is None:
             sec_group = self._new_security_group(type, vpc)
 
+        # Availability Zone
+        if zone is None:
+            self.zone_is_specified = False
+        else:
+            self.zone_is_specified = True
+
         role = iam.Role(
             self,
             f"{type.name}_ROLE",
@@ -72,12 +79,16 @@ class Node(Stack):
         subnets = vpc.public_subnets
 
         for i in range(total_nodes):
+            # Randomly assign AZ if not specified
+            if not self.zone_is_specified or zone is None:
+                zone = i % len(subnets)
+
             # EC2 Instance
             instance = ec2.Instance(
                 self,
                 f"{type.name}_EC2",
                 vpc=vpc,
-                vpc_subnets=ec2.SubnetSelection(subnets=[subnets[i % len(subnets)]]),
+                vpc_subnets=ec2.SubnetSelection(subnets=[subnets[zone]]),
                 security_group=sec_group,
                 instance_type=ec2.InstanceType.of(
                     ec2.InstanceClass.T3, ec2.InstanceSize.MICRO
