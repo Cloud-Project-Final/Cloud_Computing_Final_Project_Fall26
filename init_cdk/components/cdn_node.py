@@ -52,11 +52,11 @@ class Node(Stack):
 
         # VPC Setup
         if vpc is None:
-            vpc = self._new_vpc(type)
+            vpc = self._new_vpc(construct_id)
 
         # Security Group Setup
         if sec_group is None:
-            sec_group = self._new_security_group(type, vpc)
+            sec_group = self._new_security_group(construct_id, vpc)
 
         # Availability Zone
         if zone is None:
@@ -66,7 +66,7 @@ class Node(Stack):
 
         role = iam.Role(
             self,
-            f"{type.name}_ROLE",
+            f"{construct_id}_ROLE",
             assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
             managed_policies=[
                 iam.ManagedPolicy.from_aws_managed_policy_name(
@@ -86,7 +86,7 @@ class Node(Stack):
             # EC2 Instance
             instance = ec2.Instance(
                 self,
-                f"{type.name}_EC2",
+                f"{construct_id}_EC2_{i}",
                 vpc=vpc,
                 vpc_subnets=ec2.SubnetSelection(subnets=[subnets[zone]]),
                 security_group=sec_group,
@@ -107,10 +107,10 @@ class Node(Stack):
             if type is NodeType.ORIGIN:
                 Node.cdn_origin_ip = instance.instance_public_ip
 
-    def _new_vpc(self, type: NodeType) -> ec2.Vpc:
+    def _new_vpc(self, construct_id: str) -> ec2.Vpc:
         return ec2.Vpc(
             self,
-            f"{type.name}_VPC",
+            f"{construct_id}_VPC",
             max_azs=2,
             nat_gateways=0,
             subnet_configuration=[
@@ -120,10 +120,10 @@ class Node(Stack):
             ],
         )
 
-    def _new_security_group(self, type: NodeType, vpc: ec2.Vpc) -> ec2.SecurityGroup:
+    def _new_security_group(self, construct_id: str, vpc: ec2.Vpc) -> ec2.SecurityGroup:
         new_group = ec2.SecurityGroup(
             self,
-            f"{type.name}_SG",
+            f"{construct_id}_SG",
             vpc=vpc,
             description="Allow SSH access",
             allow_all_outbound=True,
