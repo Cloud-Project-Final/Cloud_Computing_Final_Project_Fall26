@@ -17,6 +17,8 @@ server {
         proxy_cache cdn_cache;
         proxy_cache_valid 200 301 302 10m;
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
+        proxy_cache_bypass $http_secret_header;
+        proxy_no_cache $http_secret_header;
         add_header X-Cache-Status $upstream_cache_status;
     }
 }
@@ -156,8 +158,6 @@ class Node(Stack):
                     "dnf install -y nginx",
                     "mkdir -p /var/cache/nginx/cdn && chown nginx:nginx /var/cache/nginx/cdn",
                     f"cat > /etc/nginx/conf.d/cdn.conf << 'EOF'\n{conf}\nEOF",
-                    "sed -i '/^\\s*server {/,/^\\s*}/d' /etc/nginx/nginx.conf || true",
-                    "systemctl enable --now nginx",
                 )
             except (
                 AttributeError
@@ -169,6 +169,6 @@ class Node(Stack):
             user_data.add_commands(
                 "dnf install -y nginx",
                 f"echo '{ORIGIN_HTML}' > /usr/share/nginx/html/index.html",
-                "systemctl enable --now nginx",
             )
+        user_data.add_commands("systemctl enable --now nginx")
         return user_data
