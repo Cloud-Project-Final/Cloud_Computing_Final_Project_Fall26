@@ -1,4 +1,11 @@
-from aws_cdk import Stack, aws_ec2 as ec2, CfnOutput, aws_iam as iam
+from aws_cdk import (
+    Stack,
+    Duration,
+    aws_ec2 as ec2,
+    CfnOutput,
+    aws_iam as iam,
+    aws_route53 as route53,
+)
 from constructs import Construct
 from enum import Enum
 
@@ -24,6 +31,8 @@ server {
 }
 """
 
+DOMAIN_NAME = "pocketcdn.click"
+
 
 class NodeType(Enum):
     ORIGIN = 0
@@ -48,7 +57,7 @@ class Node(Stack):
         super().__init__(scope, construct_id, **kwargs)
 
         if (
-            self.cdn_origin_ip and type is NodeType.ORIGIN
+            Node.cdn_origin_ip and type is NodeType.ORIGIN
         ):  # In the case a second origin is created
             raise AttributeError("CDN Origin is already defined.")
 
@@ -83,6 +92,9 @@ class Node(Stack):
 
         user_data: ec2.UserData = self._get_user_data(type)
         subnets = vpc.public_subnets
+        hosted_zone = route53.HostedZone.from_lookup(
+            self, f"{construct_id}_HZ", domain_name=DOMAIN_NAME
+        )
 
         for i in range(total_nodes):
             if availability_zone:  # specific AZ
@@ -118,6 +130,19 @@ class Node(Stack):
             # Set origin ip
             if type is NodeType.ORIGIN:
                 Node.cdn_origin_ip = instance.instance_public_ip
+            # Create latency record
+            else:
+                route53.ARecord(
+                    self, 
+                    f"{construct_id}_RECORD_{i}",
+                    zone=hosted_zone,
+                    record_name="www.pocketcdn.click",
+                    target=route53.RecordTarget.from_ip_addresses(instance.instance_public_ip),
+                    region=self.region,
+                    set_identifier=f"ec2-{self.region}-{type.name}",
+                    ttl=Duration.seconds(300),
+                )
+                
 
     def _new_vpc(self, construct_id: str) -> ec2.Vpc:
         return ec2.Vpc(
