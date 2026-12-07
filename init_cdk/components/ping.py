@@ -5,9 +5,45 @@ from aws_cdk import (
 )
 from constructs import Construct
 
+PING_CODE = """
+import urllib.request, os, time, json
+
+def lambda_handler(event, context):
+    headers_to_send = {"User-Agent": "AWS-Lambda-Pinger"}
+    
+    # Pass {"purge": true} in the Lambda event payload to refresh the edge cache
+    if isinstance(event, dict) and event.get("purge"):
+        headers_to_send["X-Purge-Token"] = os.environ["PURGE_TOKEN"]
+
+    req = urllib.request.Request(os.environ["TARGET_URL"], headers=headers_to_send)
+
+    start = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=10) as r:
+        latency_ms = round((time.perf_counter() - start) * 1000, 2)
+        resp_headers = {k.lower(): v for k, v in r.getheaders()}
+        result = {
+            "statusCode": r.getcode(),
+            "latencyMs": latency_ms,
+            "cdn": {
+                "x-edge-region": resp_headers.get("x-edge-region"),
+                "x-edge-node": resp_headers.get("x-edge-node"),
+                "x-cache-status": resp_headers.get("x-cache-status"),
+            },
+        }
+        print(json.dumps(result))
+        return result
+"""
 
 class PingCDN(Stack):
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        *,
+        target_url: str = "http://www.pocketcdn.click",
+        purge_token: str = "wow-super-secret-key",
+        **kwargs,
+    ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         ping = _lambda.Function(
@@ -17,23 +53,9 @@ class PingCDN(Stack):
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.lambda_handler",
             timeout=Duration.seconds(15),
-            environment={"TARGET_URL": "http://www.pocketcdn.click/"},
-            code=_lambda.Code.from_inline(
-                "import urllib.request, os, time, json\n"
-                "def lambda_handler(event, context):\n"
-                "    start = time.perf_counter()\n"
-                "    with urllib.request.urlopen(os.environ['TARGET_URL'], timeout=10) as r:\n"
-                "        latency_ms = round((time.perf_counter() - start) * 1000, 2)\n"
-                "        headers = {k.lower(): v for k, v in r.getheaders()}\n"
-                "        cdn_info = {\n"
-                "            'x-edge-region': headers.get('x-edge-region'),\n"
-                "            'x-edge-node': headers.get('x-edge-node'),\n"
-                "            'x-cache-status': headers.get('x-cache-status'),\n"
-                "        }\n"
-                "        # Filter out headers that weren't present\n"
-                "        cdn_info = {k: v for k, v in cdn_info.items() if v is not None}\n"
-                "        result = {'statusCode': r.getcode(), 'latencyMs': latency_ms, 'cdn': cdn_info}\n"
-                "        print(json.dumps(result))\n"
-                "        return result\n"
-            ),
+            environment={
+                "TARGET_URL": target_url,
+                "PURGE_TOKEN": purge_token,
+            },
+            code=_lambda.Code.from_inline(PING_CODE),
         )
