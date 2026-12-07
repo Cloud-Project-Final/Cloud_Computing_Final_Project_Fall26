@@ -7,3 +7,9 @@ __pycache__
 # CDK asset staging directory
 .cdk.staging
 cdk.out
+
+# Ignore installed Lambda dependencies
+/lambda_handlers/*
+!/lambda_handlers/*.py
+!/lambda_handlers/requirements.txt
+/lambda_handlers/six.py
