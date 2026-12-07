@@ -14,7 +14,8 @@ Edge_NGINX_CONF = """
 proxy_cache_path /var/cache/nginx/cdn levels=1:2 keys_zone=cdn_cache:10m max_size=1g inactive=60m use_temp_path=off;
  
 server {
-    listen 80 default_server;
+    listen 80;
+    server_name www.pocketcdn.click _;
  
     location / {
         proxy_pass http://__ORIGIN__;
@@ -104,6 +105,7 @@ class Edge(Stack):
                 machine_image=ec2.MachineImage.latest_amazon_linux2023(),
                 role=role,
                 user_data=user_data,
+                user_data_causes_replacement=True,
             )
             # Output EC2 IP
             CfnOutput(
@@ -158,7 +160,7 @@ class Edge(Stack):
         user_data = ec2.UserData.for_linux()
         try:
             conf = Edge_NGINX_CONF.replace("__ORIGIN__", Edge.cdn_origin_ip)
-            conf = Edge_NGINX_CONF.replace("__EDGE_REGION__", self.region)
+            conf = conf.replace("__EDGE_REGION__", self.region)
             user_data.add_commands(
                 "dnf install -y nginx",
                 "mkdir -p /var/cache/nginx/cdn && chown nginx:nginx /var/cache/nginx/cdn",
