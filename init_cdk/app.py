@@ -29,17 +29,11 @@ Edge(
 
 Edge(
     app,
-    "WestEdge",
+    "JapanEdge",
     env=Environment(account=account, region=REGIONS["edge2"]),
 )
 
-PingCDN(
-    app, "PingFromTokyo",
-    env=Environment(
-        region="ap-northeast-1" 
-    )
-)
-
+PingCDN(app, "PingFromTokyo", env=Environment(region="ap-northeast-1"))
 
 
 app.synth()
