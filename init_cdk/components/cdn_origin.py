@@ -4,12 +4,13 @@ from aws_cdk import (
     CfnOutput,
     aws_iam as iam,
     aws_route53 as route53,
-    aws_ec2 as ec2
+    aws_ec2 as ec2,
 )
 from constructs import Construct
 
 ORIGIN_HTML = "<h1>Hello from the origin</h1>"
 DOMAIN_NAME = "pocketcdn.click"
+
 
 class Origin(Stack):
     cdn_origin_ip: str = ""
@@ -21,18 +22,20 @@ class Origin(Stack):
         zone: str | None = None,
         vpc: ec2.Vpc | None = None,
         sec_group: ec2.SecurityGroup | None = None,
-        **kwargs
+        **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-        
+
         if zone is None:
             zone = self.availability_zones[0]
         if zone not in self.availability_zones:
-            raise ValueError(f"{zone} is not a valid AZ within the selected region {self.region}")
-                
-        if (Origin.cdn_origin_ip):  # In the case a second origin is created
+            raise ValueError(
+                f"{zone} is not a valid AZ within the selected region {self.region}"
+            )
+
+        if Origin.cdn_origin_ip:  # In the case a second origin is created
             raise AttributeError("CDN Origin is already defined.")
-        
+
         # VPC Setup
         if vpc is None:
             vpc = self._new_vpc(construct_id)
@@ -40,7 +43,7 @@ class Origin(Stack):
         # Security Group Setup
         if sec_group is None:
             sec_group = self._new_security_group(construct_id, vpc)
-            
+
         # Role
         role = iam.Role(
             self,
@@ -52,14 +55,11 @@ class Origin(Stack):
                 )
             ],
         )
-        
+
         user_data: ec2.UserData = self._get_user_data()
         subnets = vpc.public_subnets
-        
-        subnet = ec2.SubnetSelection(
-            subnets=subnets,
-            availability_zones=[zone]
-        )
+
+        subnet = ec2.SubnetSelection(subnets=subnets, availability_zones=[zone])
         # EC2 Instance
         instance = ec2.Instance(
             self,
@@ -84,7 +84,7 @@ class Origin(Stack):
 
     def get_instance_ip(self) -> str:
         return Origin.cdn_origin_ip
-        
+
     def _new_vpc(self, construct_id: str) -> ec2.Vpc:
         return ec2.Vpc(
             self,
@@ -97,7 +97,7 @@ class Origin(Stack):
                 )
             ],
         )
-        
+
     def _new_security_group(self, construct_id: str, vpc: ec2.Vpc) -> ec2.SecurityGroup:
         # TODO: implement security group for allowing traffic only from edge nodes
         new_group = ec2.SecurityGroup(
@@ -115,7 +115,7 @@ class Origin(Stack):
         )
 
         return new_group
-    
+
     def _get_user_data(self) -> ec2.UserData:
         user_data = ec2.UserData.for_linux()
         user_data.add_commands(

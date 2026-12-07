@@ -64,8 +64,23 @@ Edge(
 # Lambda for simulating traffic from Tokyo
 PingCDN(app, "PingFromTokyo", "tokyo-user", env=Environment(region=REGIONS["tokyo"]))
 
-# Lambda for simulating traffic from London
-PingCDN(app, "PingFromLondon", "london-user", env=Environment(region=REGIONS["london"]))
+# Change this string to desired demo region
+# demo_region = "paris"
+
+# # DEMO Edge
+# Edge(
+#     app,
+#     f"DemoEdge",
+#     env=Environment(account=account, region=REGIONS[demo_region]),
+# )
+
+# # DEMO Lambda
+# PingCDN(
+#     app,
+#     f"DemoLambda",
+#     f"{demo_region}-user",
+#     env=Environment(region=REGIONS[demo_region]),
+# )
 
 
 app.synth()
