@@ -2,8 +2,6 @@ from aws_cdk import (
     Stack,
     Duration,
     aws_lambda as _lambda,
-    aws_events as events,
-    aws_events_targets as targets,
 )
 from constructs import Construct
 
@@ -12,7 +10,7 @@ class PingCDN(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        pinger_fn = _lambda.Function(
+        ping = _lambda.Function(
             self,
             "PingCDNFunction",
             function_name="ping-from-japan",
@@ -39,10 +37,3 @@ class PingCDN(Stack):
                 "        return result\n"
             ),
         )
-
-        rule = events.Rule(
-            self,
-            "PingScheduleRule",
-            schedule=events.Schedule.rate(Duration.minutes(5)),
-        )
-        rule.add_target(targets.LambdaFunction(pinger_fn))

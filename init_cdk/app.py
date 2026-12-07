@@ -5,7 +5,7 @@ from aws_cdk import (
     App,
     Environment,
 )
-from components import Origin, Node, NodeType, Edge, PingCDN
+from components import Origin, Edge, PingCDN
 
 REGIONS = {"origin": "us-east-1", "edge1": "us-west-1", "edge2": "ap-northeast-1"}
 
