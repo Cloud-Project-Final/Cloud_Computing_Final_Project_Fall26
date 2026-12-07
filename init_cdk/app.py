@@ -5,9 +5,9 @@ from aws_cdk import (
     App,
     Environment,
 )
-from components import Origin, Node, NodeType, Edge
+from components import Origin, Node, NodeType, Edge, PingCDN
 
-REGIONS = {"origin": "us-east-1", "edge1": "us-west-1"}
+REGIONS = {"origin": "us-east-1", "edge1": "us-west-1", "edge2": "ap-northeast-1"}
 
 app = App()
 account = os.getenv("CDK_DEFAULT_ACCOUNT")
@@ -26,6 +26,20 @@ Edge(
     "WestEdge",
     env=Environment(account=account, region=REGIONS["edge1"]),
 )
+
+Edge(
+    app,
+    "WestEdge",
+    env=Environment(account=account, region=REGIONS["edge2"]),
+)
+
+PingCDN(
+    app, "PingFromTokyo",
+    env=Environment(
+        region="ap-northeast-1" 
+    )
+)
+
 
 
 app.synth()
