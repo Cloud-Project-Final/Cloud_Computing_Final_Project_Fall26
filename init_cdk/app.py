@@ -5,7 +5,7 @@ from aws_cdk import (
     App,
     Environment,
 )
-from components import Origin, Node, NodeType, Edge
+from components import Origin, Node, NodeType, Edge, Test
 
 REGIONS = {"origin": "us-east-1", "edge1": "us-west-1"}
 
@@ -25,6 +25,13 @@ Edge(
     app,
     "WestEdge",
     env=Environment(account=account, region=REGIONS["edge1"]),
+)
+
+# Tests
+Test(
+    app,
+    "West1Test",
+    env=Environment(account=account, region="us-west-1")
 )
 
 
