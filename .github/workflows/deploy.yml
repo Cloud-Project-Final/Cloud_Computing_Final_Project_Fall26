@@ -1,0 +1,51 @@
+name: Deploy CDK Stacks
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read	# Needed to checkout repo
+  id-token: write	# Requests GitHub OIDC token for AWS access
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: init_cdk
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }} # Make specified AWS region available to commands bellow
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js for the CDK CLI
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}	# AWS IAM role ARN gets stored as a GitHub secret
+          aws-region: ${{ vars.AWS_REGION }}		# AWS region gets stored as a GitHub variable
+
+      - name: Install AWS CDK CLI
+        run: npm install --global aws-cdk@2
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Deploy all CDK stacks 
+        run: cdk deploy --all	# Tells CDK to deploy every stack in the app
