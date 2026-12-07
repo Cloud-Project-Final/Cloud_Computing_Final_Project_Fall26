@@ -47,10 +47,5 @@ jobs:
       - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Bootstrap CDK environment
-        run: |
-          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-          cdk bootstrap "aws://${ACCOUNT_ID}/us-east-1" "aws://${ACCOUNT_ID}/us-west-1"
-
       - name: Deploy all CDK stacks 
         run: cdk deploy --all	# Tells CDK to deploy every stack in the app
