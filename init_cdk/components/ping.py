@@ -7,17 +7,19 @@ from aws_cdk import (
 )
 from constructs import Construct
 
+
 class PingCDN(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         pinger_fn = _lambda.Function(
-            self, "PingCDNFunction",
+            self,
+            "PingCDNFunction",
             function_name="ping-from-japan",
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.lambda_handler",
             timeout=Duration.seconds(15),
-            environment={"TARGET_URL": "https://pocketcdn.click"},
+            environment={"TARGET_URL": "http://www.pocketcdn.click/"},
             code=_lambda.Code.from_inline(
                 "import urllib.request, os, time, json\n"
                 "def lambda_handler(event, context):\n"
@@ -39,7 +41,8 @@ class PingCDN(Stack):
         )
 
         rule = events.Rule(
-            self, "PingScheduleRule",
+            self,
+            "PingScheduleRule",
             schedule=events.Schedule.rate(Duration.minutes(5)),
         )
         rule.add_target(targets.LambdaFunction(pinger_fn))
