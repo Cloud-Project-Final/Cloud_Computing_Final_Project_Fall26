@@ -9,9 +9,22 @@ from components import Origin, Edge, PingCDN
 
 REGIONS = {
     "virginia": "us-east-1",
+    "ohio": "us-east-2",
     "cali": "us-west-1",
+    "oregon": "us-west-2",
+    "mumbai": "ap-south-1",
+    "osaka": "ap-northeast-3",
+    "seoul": "ap-northeast-2",
+    "singapore": "ap-southeast-1",
+    "sydney": "ap-southeast-2",
     "tokyo": "ap-northeast-1",
+    "canada": "ca-central-1",
+    "frankfurt": "eu-central-1",
+    "ireland": "eu-west-1",
     "london": "eu-west-2",
+    "paris": "eu-west-3",
+    "stockholm": "eu-north-1",
+    "saopaulo": "sa-east-1",
 }
 
 app = App()
