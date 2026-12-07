@@ -23,7 +23,9 @@ server {
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
         proxy_cache_bypass $http_secret_header;
         proxy_no_cache $http_secret_header;
-        add_header X-Cache-Status $upstream_cache_status;
+        add_header X-Cache-Status $upstream_cache_status always;
+        add_header X-Edge-Node $hostname always;
+        add_header X-Edge-Region "__EDGE_REGION__" always;
     }
 }
 """
@@ -156,6 +158,7 @@ class Edge(Stack):
         user_data = ec2.UserData.for_linux()
         try:
             conf = Edge_NGINX_CONF.replace("__ORIGIN__", Edge.cdn_origin_ip)
+            conf = Edge_NGINX_CONF.replace("__EDGE_REGION__", self.region)
             user_data.add_commands(
                 "dnf install -y nginx",
                 "mkdir -p /var/cache/nginx/cdn && chown nginx:nginx /var/cache/nginx/cdn",
