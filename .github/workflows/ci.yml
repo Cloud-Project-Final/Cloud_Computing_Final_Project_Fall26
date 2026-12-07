@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   build:
@@ -38,7 +39,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}	# AWS IAM role ARN gets stored as a GitHub secret
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN_CI }}	# AWS IAM role ARN gets stored as a GitHub secret
           aws-region: ${{ vars.AWS_REGION }}		# AWS region gets stored as a GitHub variable
 
       - name: Install Python dependencies
