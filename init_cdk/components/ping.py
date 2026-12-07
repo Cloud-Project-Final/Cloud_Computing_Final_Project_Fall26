@@ -34,11 +34,13 @@ def lambda_handler(event, context):
         return result
 """
 
+
 class PingCDN(Stack):
     def __init__(
         self,
         scope: Construct,
         construct_id: str,
+        func_name: str,
         *,
         target_url: str = "http://www.pocketcdn.click",
         purge_token: str = "wow-super-secret-key",
@@ -49,7 +51,7 @@ class PingCDN(Stack):
         ping = _lambda.Function(
             self,
             "PingCDNFunction",
-            function_name="ping-from-japan",
+            function_name=func_name,
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.lambda_handler",
             timeout=Duration.seconds(15),
