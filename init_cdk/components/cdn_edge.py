@@ -20,7 +20,7 @@ map $http_x_purge_token $purge_cache {
 
 server {
     listen 80;
-    server_name www.pocketcdn.click _;
+    server_name www.pocketcdn.click;
 
     location / {
         proxy_pass http://__ORIGIN__;
@@ -40,13 +40,14 @@ server {
 
 DOMAIN_NAME = "pocketcdn.click"
 
+
 class Edge(Stack):
     cdn_origin_ip: str = ""
 
     @classmethod
     def cls_init(cls, origin_ip: str) -> None:
         cls.cdn_origin_ip = origin_ip
-        
+
     def __init__(
         self,
         scope: Construct,
@@ -58,15 +59,19 @@ class Edge(Stack):
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
-        
+
         if not Edge.cdn_origin_ip:
-            raise ValueError("Initialize Edge with the origin IP before creating an edge stack.")
-        
+            raise ValueError(
+                "Initialize Edge with the origin IP before creating an edge stack."
+            )
+
         if not zones:
             zones = [self.availability_zones[0]]
         for zone in zones:
             if zone not in self.availability_zones:
-                raise ValueError(f"{zone} is not a valid AZ within the selected region {self.region}")
+                raise ValueError(
+                    f"{zone} is not a valid AZ within the selected region {self.region}"
+                )
 
         # VPC Setup
         if vpc is None:
@@ -95,10 +100,7 @@ class Edge(Stack):
 
         for zone in zones:
             # Select subnet
-            subnet = ec2.SubnetSelection(
-                subnets=subnets,
-                availability_zones=[zone]
-            )
+            subnet = ec2.SubnetSelection(subnets=subnets, availability_zones=[zone])
             # EC2 Instance
             instance = ec2.Instance(
                 self,
@@ -122,16 +124,17 @@ class Edge(Stack):
             )
             # Create latency record
             route53.ARecord(
-                self, 
+                self,
                 f"{construct_id}_RECORD_{zone[-1]}",
                 zone=hosted_zone,
                 record_name="www.pocketcdn.click",
-                target=route53.RecordTarget.from_ip_addresses(instance.instance_public_ip),
+                target=route53.RecordTarget.from_ip_addresses(
+                    instance.instance_public_ip
+                ),
                 region=self.region,
                 set_identifier=f"{self.region}-{zone[-1]}",
                 ttl=Duration.seconds(300),
             )
-                
 
     def _new_vpc(self, construct_id: str) -> ec2.Vpc:
         return ec2.Vpc(
@@ -165,20 +168,13 @@ class Edge(Stack):
 
     def _get_user_data(self) -> ec2.UserData:
         user_data = ec2.UserData.for_linux()
-        try:
-            conf = Edge_NGINX_CONF.replace("__ORIGIN__", Edge.cdn_origin_ip)
-            conf = conf.replace("__EDGE_REGION__", self.region)
-            user_data.add_commands(
-                "dnf install -y nginx",
-                "mkdir -p /var/cache/nginx/cdn && chown nginx:nginx /var/cache/nginx/cdn",
-                f"cat > /etc/nginx/conf.d/cdn.conf << 'EOF'\n{conf}\nEOF",
-            )
-        except (
-            AttributeError
-        ):  # In the case that edge stack is defined before origin
-            raise AttributeError(
-                "Likely did not create the origin stack before an edge."
-            )
-        
+        conf = Edge_NGINX_CONF.replace("__ORIGIN__", Edge.cdn_origin_ip)
+        conf = conf.replace("__EDGE_REGION__", self.region)
+        user_data.add_commands(
+            "dnf install -y nginx",
+            "mkdir -p /var/cache/nginx/cdn && chown nginx:nginx /var/cache/nginx/cdn",
+            f"cat > /etc/nginx/conf.d/cdn.conf << 'EOF'\n{conf}\nEOF",
+        )
+
         user_data.add_commands("systemctl enable --now nginx")
         return user_data
